@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Gift Hunter PRO 🎁🔥</title>
+
+<style>
+body {
+  font-family: Arial;
+  text-align: center;
+  background: #0f172a;
+  color: white;
+}
+
+button {
+  padding: 10px;
+  margin: 10px;
+  border-radius: 10px;
+  border: none;
+}
+
+#bar {
+  width: 80%;
+  height: 20px;
+  background: #333;
+  margin: auto;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+#heat {
+  height: 100%;
+  width: 0%;
+  background: blue;
+  transition: 0.3s;
+}
+</style>
+</head>
+
+<body>
+
+<h2>🎁 GIFT HUNTER PRO</h2>
+
+<p id="status">Pulsa guardar regalo</p>
+
+<button onclick="saveGift()">📍 Guardar regalo</button>
+<button onclick="startTracking()">🚶 Buscar</button>
+
+<h3 id="distance">Distancia: --</h3>
+
+<div id="bar">
+  <div id="heat"></div>
+</div>
+
+<h3 id="hint">Pista: --</h3>
+
+<script>
+
+let giftPos = null;
+let beepTimer = null;
+
+let audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+
+// 🔊 sonido pi
+function beep() {
+  let osc = audioCtx.createOscillator();
+  let gain = audioCtx.createGain();
+
+  osc.frequency.value = 800;
+  gain.gain.value = 0.1;
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.1);
+}
+
+// 📍 guardar
+function saveGift() {
+  navigator.geolocation.getCurrentPosition(pos => {
+    giftPos = pos.coords;
+    document.getElementById("status").textContent = "🎁 Regalo guardado!";
+  });
+}
+
+// 🚶 buscar
+function startTracking() {
+
+  if (!giftPos) {
+    alert("Primero guarda el regalo!");
+    return;
+  }
+
+  navigator.geolocation.watchPosition(pos => {
+
+    let d = getDistance(
+      giftPos.latitude,
+      giftPos.longitude,
+      pos.coords.latitude,
+      pos.coords.longitude
+    );
+
+    document.getElementById("distance").textContent =
+      "📏 " + d.toFixed(2) + " metros";
+
+    updateHeat(d);
+    updateHint(d);
+    updateBeep(d);
+
+    if (d < 2) {
+      document.getElementById("status").textContent = "🎉 ENCONTRASTE EL REGALO!";
+    }
+
+  });
+}
+
+// 🌡️ barra calor
+function updateHeat(d) {
+  let percent = Math.max(0, 100 - d*5);
+  let heat = document.getElementById("heat");
+
+  heat.style.width = percent + "%";
+
+  if (percent < 30) heat.style.background = "blue";
+  else if (percent < 60) heat.style.background = "orange";
+  else heat.style.background = "red";
+}
+
+// 🧠 pistas
+function updateHint(d) {
+  let hint = "";
+
+  if (d > 20) hint = "🥶 MUY LEJOS";
+  else if (d > 10) hint = "❄️ frío";
+  else if (d > 5) hint = "🌡️ templado";
+  else if (d > 2) hint = "🔥 caliente";
+  else hint = "💥 MUY CERCA!!!";
+
+  document.getElementById("hint").textContent = "Pista: " + hint;
+}
+
+// 🔊 sonido dinámico
+function updateBeep(d) {
+
+  if (beepTimer) clearInterval(beepTimer);
+
+  let speed = Math.max(200, d * 100);
+
+  beepTimer = setInterval(() => {
+    beep();
+  }, speed);
+}
+
+// 📏 distancia
+function getDistance(lat1, lon1, lat2, lon2) {
+
+  const R = 6371000;
+  const toRad = x => x * Math.PI / 180;
+
+  let dLat = toRad(lat2 - lat1);
+  let dLon = toRad(lon2 - lon1);
+
+  let a =
+    Math.sin(dLat/2)**2 +
+    Math.cos(toRad(lat1)) *
+    Math.cos(toRad(lat2)) *
+    Math.sin(dLon/2)**2;
+
+  let c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+
+  return R * c;
+}
+
+</script>
+
+</body>
+  </html>
